@@ -1,0 +1,8 @@
+# Dependencies are installed by install.py, which never touches torch,
+# torchaudio or transformers (those belong to ComfyUI).
+#
+# dac                 (descript-audio-codec, --no-deps)
+# audiotools          (descript-audiotools, --no-deps)
+# soundfile
+# safetensors
+# huggingface_hub

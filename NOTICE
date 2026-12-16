@@ -1,0 +1,22 @@
+# Third-party notices
+
+This custom node vendors a trimmed copy of the Fish Speech inference runtime
+(`_vendor/fish_speech`) from https://github.com/fishaudio/fish-speech.
+
+These Fish Audio Materials are licensed under the Fish Audio Community License,
+Version 1.0. Copyright (c) 39 AI, INC. All Rights Reserved.
+
+The full license text is in `_vendor/fish_speech/LICENSE`. The S2 Pro model
+weights are distributed separately by Fish Audio at
+https://huggingface.co/fishaudio/s2-pro under the Fish Audio Research License.
+
+Changes made to the upstream code in this repository:
+
+- Removed server, training, CLI and Drama 3-specific modules.
+- Replaced loguru with the standard library logger.
+- Removed the einops dependency in the transformer.
+- Added a ComfyUI-friendly inference runtime, model management and
+  quantization code outside the vendored package.
+
+The node code in `nodes/`, `tools/` and the top-level files is original work for
+this repository and is released under the MIT License (see `LICENSE`).

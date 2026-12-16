@@ -1,0 +1,9 @@
+[project]
+name = "comfyui-fish-s2-pro"
+version = "0.1.0"
+description = "ComfyUI nodes for Fish Audio S2 Pro TTS with W8A8/W4A8 quantization"
+requires-python = ">=3.10"
+license = {text = "MIT"}
+
+[project.urls]
+Homepage = "https://github.com/fishaudio/fish-speech"
