@@ -185,6 +185,11 @@ def load_transformer(
 
 def kv_bytes_per_token(config, dtype: torch.dtype) -> int:
     """Bytes of KV cache the slow AR stack needs for one more token."""
+    if dtype == torch.int8:
+        cached = 2 * config.n_layer * config.n_local_heads * config.head_dim
+        groups = max(1, config.head_dim // 64)
+        scales = 2 * config.n_layer * config.n_local_heads * groups * 2  # fp16
+        return cached + scales
     element = max(1, torch.finfo(dtype).bits // 8)
     slow = 2 * config.n_layer * config.n_local_heads * config.head_dim * element
     # The fast stack only caches ``num_codebooks`` positions, so it is a fixed
@@ -415,7 +420,8 @@ def _generate(
 
     # Size the KV cache to the tokens this run can actually produce and to the
     # VRAM that is free right now instead of always reserving max_seq_len.
-    capacity = vram_limited_length(device, model.config, dtype, T + max_new_tokens)
+    kv_dtype = getattr(model, "kv_cache_dtype", None) or dtype
+    capacity = vram_limited_length(device, model.config, kv_dtype, T + max_new_tokens)
     if capacity <= T:
         raise ValueError(
             f"Not enough free VRAM for the prompt: the KV cache needs room for "
