@@ -9,6 +9,7 @@ from .model_management import (
     release_after_run,
     synthesize,
 )
+from .quantization import int8_decode
 
 
 def _progress_callback():
@@ -46,13 +47,14 @@ def run_tts(
     try:
         from .runtime import normalize_speaker_tags
 
-        audio, sample_rate = synthesize(
-            loaded,
-            normalize_speaker_tags(text),
-            references=[ref for ref in (references or []) if ref is not None],
-            progress=_progress_callback(),
-            **sampling_kwargs(kwargs),
-        )
+        with int8_decode(bool(kwargs.get("int8_decode", True))):
+            audio, sample_rate = synthesize(
+                loaded,
+                normalize_speaker_tags(text),
+                references=[ref for ref in (references or []) if ref is not None],
+                progress=_progress_callback(),
+                **sampling_kwargs(kwargs),
+            )
     finally:
         release_after_run(keep_loaded)
     return (waveform_to_comfy(audio, sample_rate),)

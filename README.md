@@ -93,6 +93,11 @@ precision. INT8 KV is a lossy compression: for the same seed the generated
 tokens can diverge from the BF16 run, so use `bf16` when you need bit-stable
 output.
 
+Prefill (multi-token) matmuls use ComfyUI's `comfy_kitchen` INT8 kernel when it
+is available. Single-token decode uses the same INT8 kernel by default
+(`int8_decode = true`, ~2x faster in our tests); disable it to keep the accurate
+BF16 decode path.
+
 Recommended settings for an 8 GB card:
 
 - `quantization = w8a8` (or `w4a8` for less VRAM)

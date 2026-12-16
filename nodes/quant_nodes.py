@@ -17,6 +17,7 @@ class FishS2ProQuantizeModel:
         params.pop("keep_model_loaded")
         params.pop("dtype")
         params.pop("kv_cache")
+        params.pop("int8_decode")
         return {
             "required": {
                 **params,

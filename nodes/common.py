@@ -90,6 +90,17 @@ def model_params() -> dict:
                 ),
             },
         ),
+        "int8_decode": (
+            "BOOLEAN",
+            {
+                "default": True,
+                "tooltip": (
+                    "Use Comfy's INT8 kernel for single-token decode too (~2x "
+                    "faster). It quantizes activations every step, so disable it "
+                    "to keep the accurate BF16 decode path."
+                ),
+            },
+        ),
     }
 
 

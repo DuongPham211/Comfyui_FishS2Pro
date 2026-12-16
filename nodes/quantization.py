@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import json
 import logging
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any
 
@@ -29,6 +30,35 @@ from torch.nn import functional as F
 logger = logging.getLogger("FishS2Pro")
 
 _INT8_MIN_M = 17  # torch._int_mm needs M > 16 on CUDA
+_INT8_DECODE = False
+
+
+@contextmanager
+def int8_decode(enabled: bool):
+    """Allow the INT8 kernel for single-token decode for this run."""
+    global _INT8_DECODE
+    previous = _INT8_DECODE
+    _INT8_DECODE = bool(enabled)
+    try:
+        yield
+    finally:
+        _INT8_DECODE = previous
+
+
+_CK_INT8 = None
+_CK_INT8_CHECKED = False
+
+
+def _ck_int8_linear():
+    global _CK_INT8, _CK_INT8_CHECKED
+    if not _CK_INT8_CHECKED:
+        _CK_INT8_CHECKED = True
+        try:
+            import comfy_kitchen as ck
+        except ImportError:
+            ck = None
+        _CK_INT8 = ck.int8_linear if ck is not None and hasattr(ck, "int8_linear") else None
+    return _CK_INT8
 
 
 # ---------------------------------------------------------------------------
@@ -55,17 +85,22 @@ def _int8_mm(
     """
     shape = x.shape
     x2d = x.reshape(-1, shape[-1])
-    if x2d.is_cuda and x2d.shape[0] >= _INT8_MIN_M:
+    if x2d.is_cuda and (x2d.shape[0] >= _INT8_MIN_M or _INT8_DECODE):
+        kernel = _ck_int8_linear()
+        if kernel is not None:
+            y = kernel(
+                x2d, weight, weight_scale.reshape(-1), bias, out_dtype
+            )
+            return y.reshape(*shape[:-1], y.shape[-1])
         xq, x_scale = _quantize_rows(x2d)
         result = torch._int_mm(xq, weight.t())
         y = result.float().mul_(x_scale).mul_(weight_scale.t().to(result.device))
         y = y.to(out_dtype)
+        if bias is not None:
+            y = y + bias.to(y.dtype)
     else:
         w = weight.to(x2d.dtype) * weight_scale.to(x2d.dtype)
         y = F.linear(x2d, w, bias.to(x2d.dtype) if bias is not None else None)
-        return y.reshape(*shape[:-1], y.shape[-1])
-    if bias is not None:
-        y = y + bias.to(y.dtype)
     return y.reshape(*shape[:-1], y.shape[-1])
 
 
